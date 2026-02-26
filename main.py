@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.utils import get_openapi
 from database import init_db
 from routes import auth, users, members, categories, books, borrowings, reservations, fines
 
@@ -8,6 +9,29 @@ app = FastAPI(
     description="A robust API for managing library books, members, and borrowing operations",
     version="1.0.0"
 )
+
+# Add OpenAPI security scheme for JWT
+def custom_openapi():
+    if app.openapi_schema:
+        return app.openapi_schema
+    openapi_schema = get_openapi(
+        title="Library Management System",
+        version="1.0.0",
+        description="A robust API for managing library books, members, and borrowing operations",
+        routes=app.routes,
+    )
+    openapi_schema["components"]["securitySchemes"] = {
+        "Bearer": {
+            "type": "http",
+            "scheme": "bearer",
+            "bearerFormat": "JWT",
+        }
+    }
+    openapi_schema["security"] = [{"Bearer": []}]
+    app.openapi_schema = openapi_schema
+    return app.openapi_schema
+
+app.openapi = custom_openapi
 
 # CORS middleware
 app.add_middleware(

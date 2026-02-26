@@ -21,11 +21,15 @@ def register(req: UserCreate, db: Session = Depends(get_db)):
     if existing_user:
         raise HTTPException(status_code=400, detail="Email already registered")
     
+    # Check if this is the first user - if yes, make them admin
+    user_count = db.query(User).count()
+    role = UserRole.admin if user_count == 0 else UserRole.member
+    
     # Create user
     user = User(
         email=req.email,
         password_hash=hash_password(req.password),
-        role=UserRole.member
+        role=role
     )
     db.add(user)
     db.flush()
